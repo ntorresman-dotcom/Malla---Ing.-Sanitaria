@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Malla curricular — Ingeniería Sanitaria (Plan 2017)</title>
+<style>
+  :root{
+    --bg:#f7f9fb;
+    --card:#ffffff;
+    --ink:#1f2937;
+    --muted:#6b7280;
+    --ok:#2ecc71;
+    --warn:#f39c12;
+    --lock:#bdc3c7;
+    --primary:#4f46e5;
+    --accent:#22c55e;
+    --chip:#eef2ff;
+    --shadow:0 10px 20px rgba(0,0,0,.08);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); background:linear-gradient(180deg,#fafcff,#f5f7fb 60%,#eef2f7);
+  }
+  header{
+    position:sticky; top:0; z-index:10; backdrop-filter:saturate(140%) blur(6px);
+    background:rgba(255,255,255,.75); border-bottom:1px solid #e6eaf2;
+  }
+  .wrap{max-width:1260px; margin:0 auto; padding:18px 18px;}
+  h1{margin:0 0 6px 0; font-size:clamp(20px,2.6vw,30px)}
+  .subtitle{color:var(--muted); font-size:14px}
+  .controls{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+  button, .chip{
+    border:none; background:var(--chip); color:#374151; padding:10px 12px; border-radius:999px;
+    cursor:pointer; box-shadow:var(--shadow); transition:transform .05s ease;
+  }
+  button:hover{transform:translateY(-1px)}
+  button.primary{background:var(--primary); color:white}
+  button.ghost{background:#fff}
+  .legend{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  .dot{width:10px; height:10px; border-radius:50%}
+  .d-ok{background:var(--ok)}
+  .d-lock{background:var(--lock)}
+  .d-free{background:var(--primary)}
+
+  /* Grid */
+  .grid{max-width:1260px; margin:18px auto 40px; padding:0 18px;}
+  .columns{display:grid; grid-template-columns:repeat(10,minmax(210px,1fr)); gap:16px}
+  @media (max-width:1200px){ .columns{grid-template-columns:repeat(5,1fr)} }
+  @media (max-width:800px){ .columns{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:520px){ .columns{grid-template-columns:1fr} }
+
+  .col{background:transparent}
+  .col-title{
+    position:sticky; top:70px; z-index:5; margin-bottom:10px;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .col-title h2{font-size:16px; margin:0}
+  .count{font-size:12px; color:var(--muted)}
+
+  .card{
+    background:var(--card); border-radius:var(--radius); padding:12px; box-shadow:var(--shadow);
+    display:flex; flex-direction:column; gap:8px; position:relative; border:1px solid #e9edf6;
+  }
+  .card + .card{margin-top:12px}
+  .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:#374151; background:#f9fafb; padding:3px 8px; border-radius:8px; width:max-content}
+  .name{font-weight:600}
+  .meta{display:flex; flex-wrap:wrap; gap:6px}
+  .badge{font-size:11px; padding:3px 8px; border-radius:999px; background:#f1f5f9; color:#334155}
+  .type-F{background:#dbeafe}
+  .type-G{background:#e9d5ff}
+  .type-E{background:#fde68a}
+  .type-D{background:#fee2e2}
+  .type-A{background:#dcfce7}
+  .lock{
+    position:absolute; top:10px; right:10px; font-size:12px; color:#6b7280; display:flex; align-items:center; gap:6px
+  }
+  .lock svg{opacity:.9}
+  .locked{opacity:.65; filter:grayscale(.2)}
+  .completed{outline:2px solid var(--ok)}
+  .toggle{
+    display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; font-size:13px;
+  }
+  .toggle input{appearance:none; width:18px; height:18px; border:2px solid #a5b4fc; border-radius:6px; display:inline-block; position:relative}
+  .toggle input:checked{background:var(--accent); border-color:var(--accent)}
+  .toggle input:checked::after{content:"✓"; position:absolute; left:3px; top:-1px; color:white; font-weight:800}
+
+  /* Tooltip */
+  .tooltip{position:absolute; inset:auto 10px -6px auto; transform:translateY(100%); background:#111827; color:#f9fafb; font-size:12px; padding:8px 10px; border-radius:10px; display:none; width:calc(100% - 20px); box-shadow:0 10px 24px rgba(0,0,0,.25)}
+  .card.show-tip .tooltip{display:block}
+  .tooltip strong{color:#fff}
+  .tip-prereqs{margin:6px 0 0 0; padding-left:16px}
+  .tip-prereqs li{margin:2px 0}
+
+  footer{max-width:1260px; margin:0 auto 60px; color:var(--muted); padding:0 18px}
+  .small{font-size:12px}
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Ingeniería Sanitaria — Malla Interactiva (Plan 2017)</h1>
+      <div class="subtitle">Marca cursos aprobados, respeta prerrequisitos y guarda tu progreso automáticamente en tu navegador.</div>
+      <div class="controls">
+        <button class="primary" id="btn-reset">Reiniciar progreso</button>
+        <button class="ghost" id="btn-export">Exportar JSON</button>
+        <label class="chip" for="import-json">Importar JSON<input id="import-json" type="file" accept="application/json" style="display:none"></label>
+        <span class="chip legend"><span class="dot d-ok"></span>Aprobado</span>
+        <span class="chip legend"><span class="dot d-free"></span>Disponible</span>
+        <span class="chip legend"><span class="dot d-lock"></span>Bloqueado</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <div id="columns" class="columns"></div>
+  </main>
+
+  <footer class="small">
+    Fuente: Plan de estudios 2017 — Escuela Profesional de Ingeniería Sanitaria, UNSA. Este visor es una ayuda académica no oficial.
+  </footer>
+
+<script>
+// ==========================
+// Datos de la malla (Plan 2017)
+// Ciclos: 1..10 (dos por año)
+// Campos: code, name, type (A/B/C/D/E/F/G), cycle, prereqs:[codes]
+// ==========================
+const COURSES = [
+  // 1er año — 1er semestre (Ciclo 1)
+  {code:"1701101", name:"Cálculo I", type:"D", cycle:1, prereqs:[]},
+  {code:"1701102", name:"Matemática Básica", type:"D", cycle:1, prereqs:[]},
+  {code:"1701103", name:"Química I", type:"D", cycle:1, prereqs:[]},
+  {code:"1701104", name:"Razonamiento Lógico Matemático", type:"D", cycle:1, prereqs:[]},
+  {code:"1701105", name:"Introducción a la Ingeniería Sanitaria", type:"D", cycle:1, prereqs:[]},
+  {code:"1701106", name:"Informática Básica", type:"F", cycle:1, prereqs:[]},
+  {code:"1701126", name:"Geología General", type:"F", cycle:1, prereqs:[]},
+  {code:"1701129", name:"Metodología del Trabajo Intelectual Universitario", type:"D", cycle:1, prereqs:[]},
+
+  // 1er año — 2do semestre (Ciclo 2)
+  {code:"1701210", name:"Cálculo II", type:"F", cycle:2, prereqs:["1701101"]},
+  {code:"1701211", name:"Álgebra Lineal", type:"D", cycle:2, prereqs:["1701101","1701102"]},
+  {code:"1701212", name:"Física I", type:"D", cycle:2, prereqs:["1701101"]},
+  {code:"1701213", name:"Química II", type:"F", cycle:2, prereqs:["1701103"]},
+  {code:"1701214", name:"Dibujo en Ingeniería", type:"F", cycle:2, prereqs:["1701105"]},
+  {code:"1701227", name:"Comunicación Integral", type:"D", cycle:2, prereqs:[]},
+  {code:"1701228", name:"Realidad Nacional", type:"E", cycle:2, prereqs:[]},
+
+  // 2º año — 1er semestre (Ciclo 3)
+  {code:"1702116", name:"Cálculo III", type:"F", cycle:3, prereqs:["1701210"]},
+  {code:"1702117", name:"Ciudadanía e Interculturalidad", type:"E", cycle:3, prereqs:[]},
+  {code:"1702118", name:"Química Sanitaria", type:"F", cycle:3, prereqs:["1701213"]},
+  {code:"1702119", name:"Bioquímica", type:"F", cycle:3, prereqs:["1701101","1701213"]},
+  {code:"1702120", name:"Física II", type:"F", cycle:3, prereqs:["1701212"]},
+  {code:"1702121", name:"Topografía", type:"F", cycle:3, prereqs:["1701214"]},
+  {code:"1702122", name:"Lab. de Química Sanitaria", type:"F", cycle:3, prereqs:["1701213"]},
+  {code:"1702123", name:"Lab. de Topografía", type:"F", cycle:3, prereqs:["1701214"]},
+
+  // 2º año — 2º semestre (Ciclo 4)
+  {code:"1702224", name:"Estática", type:"F", cycle:4, prereqs:["1701210","1701212"]},
+  {code:"1702225", name:"Geografía Económica", type:"E", cycle:4, prereqs:["1701105"]},
+  {code:"1702230", name:"Tecnología de Materiales", type:"F", cycle:4, prereqs:["1701213"]},
+  {code:"1702231", name:"Microbiología Sanitaria I", type:"F", cycle:4, prereqs:["1702118","1702122"]},
+  {code:"1702232", name:"Físico Química", type:"F", cycle:4, prereqs:["1701213","1702120"]},
+  {code:"1702233", name:"Lab. de Microbiología Sanitaria I", type:"F", cycle:4, prereqs:["1702118","1702122"]},
+  {code:"1702234", name:"Ecología y Conservación Ambiental", type:"E", cycle:4, prereqs:[]},
+  {code:"1702235", name:"Lab. de Tecnología de Materiales", type:"F", cycle:4, prereqs:["1701213"]},
+  {code:"1702236", name:"Inglés", type:"D", cycle:4, prereqs:[]},
+
+  // 3º año — 1er semestre (Ciclo 5)
+  {code:"1703137", name:"Hidrobiología", type:"F", cycle:5, prereqs:["1702233","1702231"]},
+  {code:"1703138", name:"Mecánica de Fluidos", type:"F", cycle:5, prereqs:["1702232","1702116"]},
+  {code:"1703139", name:"Impacto Ambiental", type:"E", cycle:5, prereqs:[]},
+  {code:"1703140", name:"Resistencia de Materiales", type:"F", cycle:5, prereqs:["1702116","1702224"]},
+  {code:"1703141", name:"Microbiología Sanitaria II", type:"F", cycle:5, prereqs:["1702231","1702233"]},
+  {code:"1703142", name:"Mecánica de Suelos", type:"F", cycle:5, prereqs:["1702116"]},
+  {code:"1703143", name:"Estadística y Probabilidad", type:"F", cycle:5, prereqs:["1701101","1701102"]},
+  {code:"1703144", name:"Lab. de Microbiología Sanitaria II", type:"F", cycle:5, prereqs:["1702231","1702233"]},
+  {code:"1703145", name:"Lab. de Mecánica de Suelos", type:"F", cycle:5, prereqs:["1702116"]},
+
+  // 3º año — 2º semestre (Ciclo 6)
+  {code:"1703246", name:"Hidráulica", type:"F", cycle:6, prereqs:["1703138"]},
+  {code:"1703247", name:"Hidrología", type:"F", cycle:6, prereqs:["1703138"]},
+  {code:"1703248", name:"Tratamiento de Aguas", type:"F", cycle:6, prereqs:["1703141","1703138","1703144"]},
+  {code:"1703249", name:"Epidemiología", type:"F", cycle:6, prereqs:["1703141","1703144"]},
+  {code:"1703250", name:"Procesos Unitarios en Ing. Sanitaria", type:"F", cycle:6, prereqs:["1702118","1702122","1703138"]},
+  {code:"1703251", name:"Legislación Sanitaria y Ambiental", type:"F", cycle:6, prereqs:["1702118","1702122"]},
+  {code:"1703252", name:"Intro. a la Metodología de la Investigación Científica", type:"F", cycle:6, prereqs:["1703143"]},
+  {code:"1703253", name:"Lab. de Tratamiento de Aguas", type:"F", cycle:6, prereqs:["1703141","1703138","1703144"]},
+
+  // 4º año — 1er semestre (Ciclo 7)
+  {code:"1704154", name:"Estructuras Hidráulicas", type:"F", cycle:7, prereqs:["1703246","1703247"]},
+  {code:"1704155", name:"Saneamiento Ambiental", type:"F", cycle:7, prereqs:["1703251"]},
+  {code:"1704156", name:"Aprovechamiento de Aguas Subterráneas", type:"F", cycle:7, prereqs:["1703247","1703248"]},
+  {code:"1704157", name:"Instalaciones Sanitarias en Edificaciones", type:"F", cycle:7, prereqs:["1703246"]},
+  {code:"1704158", name:"Ética General y Profesional", type:"E", cycle:7, prereqs:[]},
+  {code:"1704159", name:"Procedimientos de Construcción de Obras Sanitarias", type:"E", cycle:7, prereqs:["1702230","1702235"]},
+  {code:"1704160", name:"Meteorología (E)", type:"G", cycle:7, prereqs:["1703247"]},
+  {code:"1704161", name:"Planeamiento Urbano y Regional (E)", type:"G", cycle:7, prereqs:["1703251"]},
+
+  // 4º año — 2º semestre (Ciclo 8)
+  {code:"1704262", name:"Manejo y Tratamiento de Residuos Sólidos", type:"F", cycle:8, prereqs:["1703141","1703144"]},
+  {code:"1704263", name:"Abastecimiento de Agua", type:"F", cycle:8, prereqs:["1703138","1703246"]},
+  {code:"1704264", name:"Práctica Pre Profesional", type:"G", cycle:8, prereqs:[]},
+  {code:"1704265", name:"Seminario de Investigación", type:"G", cycle:8, prereqs:["1703252"]},
+  {code:"1704266", name:"Máquinas y Equipos Sanitarios", type:"F", cycle:8, prereqs:["1704157"]},
+  {code:"1704268", name:"Evaluación y Formulación de Proyectos", type:"F", cycle:8, prereqs:["1703252"]},
+  {code:"1704269", name:"Administración General (E)", type:"G", cycle:8, prereqs:["1703251"]},
+  {code:"1704270", name:"Seguridad y Salud Ocupacional (E)", type:"G", cycle:8, prereqs:["1703251","1704155"]},
+  {code:"1704274", name:"Lab. de Residuos Sólidos", type:"F", cycle:8, prereqs:["1703141","1703144"]},
+
+  // 5º año — 1er semestre (Ciclo 9)
+  {code:"1705171", name:"Taller de Tesis I", type:"F", cycle:9, prereqs:["1704265"]},
+  {code:"1705172", name:"Alcantarillado y Drenaje Pluvial", type:"G", cycle:9, prereqs:["1704263"]},
+  {code:"1705173", name:"Diseño de Plantas de Agua Potable I", type:"G", cycle:9, prereqs:["1704263","1703250"]},
+  {code:"1705175", name:"Diseño de PTAR I", type:"G", cycle:9, prereqs:["1703250","1704155"]},
+  {code:"1705176", name:"Costos y Presupuestos", type:"F", cycle:9, prereqs:["1704157","1704266"]},
+  {code:"1705177", name:"Gestión de Riesgos y Prevención de Desastres", type:"E", cycle:9, prereqs:["1703139"]},
+  {code:"1705179", name:"Residuos Industriales (E)", type:"G", cycle:9, prereqs:[]},
+  {code:"1705183", name:"Programación de Obras (E)", type:"G", cycle:9, prereqs:[]},
+
+  // 5º año — 2º semestre (Ciclo 10)
+  {code:"1705280", name:"Taller de Tesis II", type:"F", cycle:10, prereqs:["1705171"]},
+  {code:"1705281", name:"Diseño de Plantas de Agua Potable II", type:"G", cycle:10, prereqs:["1705173"]},
+  {code:"1705282", name:"Análisis de Redes y Fuentes de Agua (E)", type:"G", cycle:10, prereqs:[]},
+  {code:"1705284", name:"Saneamiento Rural (E)", type:"G", cycle:10, prereqs:[]},
+  {code:"1705285", name:"Gerencia de Proyectos Sanitarios (E)", type:"G", cycle:10, prereqs:[]},
+  {code:"1705286", name:"Diseño de PTAR II (E)", type:"G", cycle:10, prereqs:[]},
+  {code:"1705287", name:"Aprovechamiento de Recursos Hídricos (E)", type:"G", cycle:10, prereqs:[]},
+  {code:"1705289", name:"Electricidad y Magnetismo (E)", type:"G", cycle:10, prereqs:[]},
+  {code:"1705290", name:"Dinámica para Ingeniería Sanitaria (E)", type:"G", cycle:10, prereqs:[]},
+  {code:"1705291", name:"Análisis de Agua y Desagüe (E)", type:"G", cycle:10, prereqs:[]},
+  {code:"1705293", name:"Hidrogeología (E)", type:"G", cycle:10, prereqs:[]},
+  {code:"1705294", name:"Concreto Armado para Ing. Sanitaria (E)", type:"G", cycle:10, prereqs:[]},
+  {code:"1705297", name:"Cálculo Computarizado de Redes (E)", type:"G", cycle:10, prereqs:[]},
+  {code:"1705298", name:"Sistemas Abastecimiento de Agua (E)", type:"G", cycle:10, prereqs:[]},
+];
+
+// Build index for name lookup
+const byCode = Object.fromEntries(COURSES.map(c=>[c.code,c]));
+
+const STORAGE_KEY = 'malla-sanitaria-2017-v1';
+let approved = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify([...approved])); }
+function reset(){ approved.clear(); save(); render(); }
+function exportJSON(){
+  const blob = new Blob([JSON.stringify({approved:[...approved]}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'progreso_malla_ingenieria_sanitaria.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importJSON(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{ const data = JSON.parse(reader.result);
+      approved = new Set(Array.isArray(data.approved)? data.approved : []);
+      save(); render();
+    }catch(e){ alert('Archivo inválido'); }
+  };
+  reader.readAsText(file);
+}
+
+function missingPrereqs(course){
+  return (course.prereqs||[]).filter(c=>!approved.has(c));
+}
+
+function courseCard(course){
+  const card = document.createElement('div');
+  card.className = 'card';
+  const miss = missingPrereqs(course);
+  const isLocked = miss.length>0;
+  const isDone = approved.has(course.code);
+  if(isLocked) card.classList.add('locked');
+  if(isDone) card.classList.add('completed');
+
+  card.innerHTML = `
+    <div class="code">${course.code}</div>
+    <div class="name">${course.name}</div>
+    <div class="meta">
+      <span class="badge type-${course.type}" title="Componente">${course.type}</span>
+      ${course.prereqs?.length? `<span class="badge">Req: ${course.prereqs.map(c=>byCode[c]?.name? byCode[c].name : c).join(', ')}</span>`:''}
+    </div>
+    ${isLocked? `<div class="lock" title="Bloqueado">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 10V8a5 5 0 0 1 10 0v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"/></svg>
+      Bloqueado
+    </div>`:''}
+    <label class="toggle">
+      <input type="checkbox" ${isDone? 'checked':''} ${isLocked? 'disabled':''} />
+      <span>${isDone? 'Aprobada' : (isLocked? 'Bloqueada por prerrequisitos' : 'Marcar como aprobada')}</span>
+    </label>
+    <div class="tooltip">
+      ${isLocked? `<div><strong>Falta aprobar:</strong></div>
+      <ul class="tip-prereqs">${miss.map(c=>`<li>${byCode[c]?.name || c} <span style="color:#9ca3af">(${c})</span></li>`).join('')}</ul>` : '<div>Disponible para cursar.</div>'}
+    </div>
+  `;
+
+  // Tooltip behavior (show on click when locked)
+  if(isLocked){
+    card.addEventListener('click', (e)=>{
+      if(e.target.tagName !== 'INPUT'){
+        card.classList.toggle('show-tip');
+        setTimeout(()=> card.classList.remove('show-tip'), 2200);
+      }
+    });
+  }
+
+  // Toggle
+  const cb = card.querySelector('input');
+  cb?.addEventListener('change', ()=>{
+    if(cb.checked){ approved.add(course.code); } else { approved.delete(course.code); }
+    save(); render();
+  });
+
+  return card;
+}
+
+function render(){
+  const root = document.getElementById('columns');
+  root.innerHTML = '';
+  for(let cycle=1; cycle<=10; cycle++){
+    const col = document.createElement('div');
+    col.className='col';
+
+    const head = document.createElement('div');
+    head.className='col-title';
+    const year = Math.ceil(cycle/2);
+    head.innerHTML = `<h2>Ciclo ${cycle} <span class="count">Año ${year} — ${cycle%2? 'I':'II'}</span></h2>`;
+    col.appendChild(head);
+
+    COURSES.filter(c=>c.cycle===cycle).forEach(c=> col.appendChild(courseCard(c)) );
+
+    // Quick counter
+    const done = COURSES.filter(c=>c.cycle===cycle && approved.has(c.code)).length;
+    const total = COURSES.filter(c=>c.cycle===cycle).length;
+    const cnt = document.createElement('div');
+    cnt.className='count';
+    cnt.textContent = `${done}/${total} aprobadas`;
+    head.appendChild(cnt);
+
+    root.appendChild(col);
+  }
+}
+
+// Events
+render();
+
+document.getElementById('btn-reset').addEventListener('click', ()=>{
+  if(confirm('¿Seguro que deseas borrar todo tu progreso guardado?')) reset();
+});
+document.getElementById('btn-export').addEventListener('click', exportJSON);
+const importInput = document.getElementById('import-json');
+importInput.addEventListener('change', ()=>{
+  if(importInput.files?.[0]) importJSON(importInput.files[0]);
+});
+</script>
+</body>
+</html>
